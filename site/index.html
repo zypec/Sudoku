@@ -10,7 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2030%2030'%3E%3Cstyle%3E.b%7Bfill:%231d1626%7D%40media%20%28prefers-color-scheme:dark%29%7B.b%7Bfill:%23ece6f6%7D%7D%3C/style%3E%3Crect%20class='b'%20width='30'%20height='30'%20rx='7'/%3E%3Cpath%20d='M9.5%209.5h11l-7.2%2012.5'%20fill='none'%20stroke='%232a7cf0'%20stroke-width='3.6'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E">
 <script>
 try {
-  const theme = localStorage.getItem('zypec-theme') || localStorage.getItem('pp-theme');
+  const theme = localStorage.getItem('zypec-theme');
   if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
 } catch (unavailable) {}
 </script>
@@ -27,9 +27,11 @@ try {
 :root{--name:"Changa One","Arial Black",Impact,sans-serif;
   --logo:ui-rounded,"SF Pro Rounded",Nunito,"Helvetica Neue",Arial,sans-serif;
   /* The app's blue, from its icon: brighter than MetroCrafter's navy, so the two never read as one. */
-  --accent:#0a66d8;--accent-ink:#0855b5;--accent-soft:#0a66d812;--accent-line:#0a66d840;
+  --accent:light-dark(#0a66d8,#5aa7ff);--accent-ink:light-dark(#0855b5,#7cb9ff);
+  --accent-soft:light-dark(#0a66d812,#5aa7ff17);--accent-line:light-dark(#0a66d840,#5aa7ff45);
   /* The hint colors of the app: one case of a pattern in green, the other in blue, what goes in red. */
-  --case-a:#2f9e55;--case-b:#2f7bf0;--struck:#d93a3a;--house:#f6d36b38;--corner:#f39a4a40;--target:#d93a3a1c;
+  --case-a:#2f9e55;--case-b:#2f7bf0;--struck:light-dark(#d93a3a,#ff6b6b);--house:light-dark(#f6d36b38,#f6d36b1f);
+  --corner:light-dark(#f39a4a40,#f39a4a2e);--target:light-dark(#d93a3a1c,#ff5b5b24);
   /* The words on the screens' cards are set as the app sets its own, in Helvetica Neue. */
   --app-face:"Helvetica Neue",Helvetica,Arial,sans-serif;
   /* The cards share one picture, each showing its own stretch, so side by side they run into each other
@@ -38,11 +40,6 @@ try {
      waves through every card and every gap between them. The row sets both themes' pictures on itself
      (--strip-light, --strip-dark), so each card picks its theme's. */
   --card:260px;--cardgap:14px}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
-  --accent:#5aa7ff;--accent-ink:#7cb9ff;--accent-soft:#5aa7ff17;--accent-line:#5aa7ff45;
-  --house:#f6d36b1f;--corner:#f39a4a2e;--target:#ff5b5b24;--struck:#ff6b6b}}
-:root[data-theme=dark]{--accent:#5aa7ff;--accent-ink:#7cb9ff;--accent-soft:#5aa7ff17;--accent-line:#5aa7ff45;
-  --house:#f6d36b1f;--corner:#f39a4a2e;--target:#ff5b5b24;--struck:#ff6b6b}
 
 header .home{font-family:var(--name);font-weight:400;letter-spacing:0}
 
@@ -67,9 +64,6 @@ header .home{font-family:var(--name);font-weight:400;letter-spacing:0}
 .app .developer{font-size:14.5px;color:var(--muted)}
 .app .developer a{color:var(--accent-ink)}
 .cta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
-/* What is not out yet sits beside the button as words, underlined with dots, since it leads nowhere yet. */
-.soon{display:inline-flex;align-items:center;height:44px;padding:0 10px;font-weight:600;font-size:15px;color:var(--muted);
-  text-decoration:underline dotted;text-decoration-color:var(--line-2);text-decoration-thickness:2px;text-underline-offset:6px;cursor:default}
 @keyframes rise{from{opacity:0;filter:blur(10px);transform:translateY(.22em)}to{opacity:1;filter:none;transform:none}}
 @keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 
@@ -226,8 +220,7 @@ header .home{font-family:var(--name);font-weight:400;letter-spacing:0}
 <script src="kit/content.js"></script>
 <script src="kit/lightbox.js"></script>
 <script>
-const {escape, inline} = Content;
-const away = href => /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : '';
+const {escape, inline, away, button, soon} = Content;
 
 /*
  * The board: a real X-Wing on 7, cut from the solution of Wikipedia's example puzzle with cells emptied so
@@ -308,7 +301,7 @@ function board(label) {
 
 /** The app: its icon (dark on the light theme, light on the dark one), name, the one button and the facts. */
 Content.kind('app', block => {
-  const [button, href] = block.pairs('button')[0] || [];
+  const [words, href] = block.pairs('button')[0] || [];
   const [developer, developerHref] = block.pairs('developer')[0] || [];
   const facts = block.pairs('fact').map(([label, value, under]) =>
     `<div><dt>${inline(label)}</dt><dd>${inline(value)}</dd>${under ? `<dd class="under">${inline(under)}</dd>` : ''}</div>`).join('');
@@ -317,8 +310,7 @@ Content.kind('app', block => {
     + `<div class="text"><h1 class="brand" id="brand">${inline(block.one('name'))}</h1>`
     + `<p class="subtitle">${inline(block.one('subtitle'))}</p>`
     + (developer ? `<span class="developer">by <a href="${escape(developerHref)}"${away(developerHref)}>${inline(developer)}</a></span>` : '')
-    + `</div><div class="cta">${button ? `<a class="btn primary" href="${escape(href)}"${away(href)}>${inline(button)}</a>` : ''}`
-    + `${block.one('soon') ? `<span class="soon">${inline(block.one('soon'))}</span>` : ''}</div>`
+    + `</div><div class="cta">${words ? button([words, href, 'primary']) : ''}${soon(block.one('soon'))}</div>`
     + `</section>${facts ? `<dl class="facts">${facts}</dl>` : ''}`;
 });
 
