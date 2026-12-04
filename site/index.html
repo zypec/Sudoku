@@ -16,7 +16,7 @@ try {
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Changa+One&family=Nunito:wght@700..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,opsz,wght@0,18..144,400..800;1,18..144,400..800&family=Changa+One&family=Nunito:wght@700..800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kit/front.css">
 <style>
 /* Sudoku's page is laid out as an app's store page (the app, its screens, what it is, what is new, the
@@ -49,9 +49,10 @@ header .home{font-family:var(--name);font-weight:400;letter-spacing:0}
 .app .icon{grid-area:icon}
 .app .text{grid-area:text;align-self:end}
 .app .cta{grid-area:cta;align-self:start}
-/* The icon is dark on the light theme and light on the dark one, so it stands out from the page. */
-.app .icon{width:132px;height:132px;border-radius:30px;overflow:hidden;flex:none;box-shadow:0 0 0 1px var(--line),0 18px 36px -20px #0a1b3a80;
-  animation:pop .7s cubic-bezier(.34,1.6,.5,1) .05s both}
+/* The icon is dark on the light theme and light on the dark one, so it stands out from the page. It and the
+   name are simply there, as on a store page: they had the same blur-and-rise and the same pop that any page
+   can have, and the page moves where it shows something of the app, the hint on the first screen. */
+.app .icon{width:132px;height:132px;border-radius:30px;overflow:hidden;flex:none;box-shadow:0 0 0 1px var(--line),0 18px 36px -20px #0a1b3a80}
 .app .icon img{display:block;width:100%;height:100%}
 .app .icon .on-dark{display:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .app .icon .on-light{display:none}
@@ -59,13 +60,10 @@ header .home{font-family:var(--name);font-weight:400;letter-spacing:0}
 :root[data-theme=dark] .app .icon .on-light{display:none}
 :root[data-theme=dark] .app .icon .on-dark{display:block}
 .brand{font:400 64px/1 var(--name);letter-spacing:-.005em;margin:0}
-.brand .ch{display:inline-block;animation:rise .8s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.2s + var(--i) * .055s)}
 .app .subtitle{margin:8px 0 2px;font-size:19px;color:var(--ink-2)}
 .app .developer{font-size:14.5px;color:var(--muted)}
 .app .developer a{color:var(--accent-ink)}
 .cta{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
-@keyframes rise{from{opacity:0;filter:blur(10px);transform:translateY(.22em)}to{opacity:1;filter:none;transform:none}}
-@keyframes pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
 
 .facts{display:flex;margin:36px 0 0;padding:16px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);
   overflow-x:auto;scrollbar-width:none}
@@ -83,13 +81,16 @@ header .home{font-family:var(--name);font-weight:400;letter-spacing:0}
 .arrows button{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:0;cursor:pointer;color:var(--ink);
   background:var(--glass);backdrop-filter:var(--glass-filter);-webkit-backdrop-filter:var(--glass-filter);
   box-shadow:inset 0 1px 0 var(--glass-rim),inset 0 0 0 1px color-mix(in srgb,var(--glass-rim) 28%,transparent),var(--glass-shadow);
-  transition:transform .3s var(--spring),opacity .2s}
+  transition:transform .3s var(--settle),opacity .2s}
 .arrows button:active{transform:scale(.92)}
 .arrows button:disabled{opacity:.35;cursor:default}
 .arrows svg{width:18px;height:18px}
 .strip{display:flex;gap:var(--cardgap);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 28px;padding:6px 28px 20px;margin:10px -28px 0;
   scrollbar-width:none;overscroll-behavior-x:contain}
 .strip::-webkit-scrollbar{display:none}
+/* Held by the mouse (see the script), the row follows it freely, and snaps to a card again once it rests. */
+.strip.grabbing{scroll-snap-type:none;cursor:grabbing;user-select:none}
+.strip.grabbing *{cursor:grabbing}
 .card{flex:none;margin:0;width:var(--card);aspect-ratio:9/17.5;scroll-snap-align:start;border-radius:24px;position:relative;
   /* Clipped, not hidden: a hidden box can still be scrolled, and the browser scrolled the card to show the
      whole phone when its link took the focus, leaving the phone's foot in view after the picture closed. */
@@ -144,7 +145,6 @@ header .home{font-family:var(--name);font-weight:400;letter-spacing:0}
 @keyframes say{0%{opacity:0;transform:translateY(4px)}3%,23%{opacity:1;transform:none}26%,100%{opacity:0}}
 @keyframes page{0%,24%{width:22px;background:var(--accent)}26%,100%{width:8px;background:var(--line-2)}}
 @media (prefers-reduced-motion:reduce){
-  .app .icon,.brand .ch{animation:none}
   .board .case-a,.board .case-b,.board .end{animation:none;opacity:1}
   .hint .says p,.hint .pages i{animation:none}
   .hint .says p:last-child{opacity:1}
@@ -351,13 +351,6 @@ Content.kind('credits', block => `<div class="credits">${block.html}</div>`);
 
 /** What only works once the words are on the page. */
 document.addEventListener('contentready', () => {
-  const brand = document.getElementById('brand');
-  if (brand) {
-    const name = brand.textContent;
-    brand.setAttribute('aria-label', name);
-    brand.innerHTML = [...name].map((c, i) => `<span class="ch" style="--i:${i}" aria-hidden="true">${c}</span>`).join('');
-  }
-
   // More opens the whole of what the app is, and is gone once there is no more to show.
   const about = document.getElementById('abouttext'), more = document.getElementById('more');
   if (about && more) {
@@ -378,7 +371,9 @@ document.addEventListener('contentready', () => {
       + `<button type="button" data-by="-1" aria-label="Previous screens">${ICON('<path d="M12.5 4.5 7 10l5.5 5.5"/>')}</button>`
       + `<button type="button" data-by="1" aria-label="Next screens">${ICON('<path d="M7.5 4.5 13 10l-5.5 5.5"/>')}</button></div>`);
     const buttons = row.querySelectorAll('.arrows button');
-    const card = () => strip.querySelector('.card').getBoundingClientRect().width + 14;
+    // A card and the gap after it, the gap read from the row (--cardgap), so a step stays whole cards
+    // whatever gap a width sets.
+    const card = () => strip.querySelector('.card').getBoundingClientRect().width + (parseFloat(getComputedStyle(strip).columnGap) || 0);
     buttons.forEach(button => button.onclick = () =>
       strip.scrollBy({left: Number(button.dataset.by) * card() * 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}));
     const update = () => {
@@ -388,6 +383,66 @@ document.addEventListener('contentready', () => {
     strip.addEventListener('scroll', update, {passive: true});
     addEventListener('resize', update);
     update();
+
+    /*
+     * A mouse can take hold of the row as a finger or a trackpad already can. It follows the pointer from
+     * where it was taken, and let go it runs on at the speed it had and comes to rest on the card nearest
+     * where that throw was heading, without passing it, as a store page's row does. Taken hold of again
+     * while it runs, it stops where it is. A press that does not move is a click on the screen under it.
+     */
+    let grab = null, swallow = false, glide = 0;
+    const stop = () => { cancelAnimationFrame(glide); glide = 0; strip.classList.remove('grabbing'); };
+    strip.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'mouse' || event.button !== 0) return;
+      cancelAnimationFrame(glide);
+      grab = {x: event.clientX, left: strip.scrollLeft, moves: [[event.timeStamp, strip.scrollLeft]], moving: false, id: event.pointerId};
+    });
+    strip.addEventListener('pointermove', event => {
+      if (!grab || event.pointerId !== grab.id) return;
+      const dx = event.clientX - grab.x;
+      if (!grab.moving) {
+        if (Math.abs(dx) < 6) return;
+        grab.moving = true;
+        strip.setPointerCapture(event.pointerId);
+        strip.classList.add('grabbing');
+      }
+      strip.scrollLeft = grab.left - dx;
+      grab.moves.push([event.timeStamp, strip.scrollLeft]);
+      while (grab.moves.length > 2 && event.timeStamp - grab.moves[0][0] > 90) grab.moves.shift();
+    });
+    const letGo = event => {
+      if (!grab || event.pointerId !== grab.id) return;
+      const {moving, moves} = grab;
+      grab = null;
+      if (!moving) return;
+      // The click a drag ends in comes straight after it; the one after that is a click again.
+      swallow = true;
+      setTimeout(() => { swallow = false; });
+      const [t0, a0] = moves[0], [t1, a1] = moves[moves.length - 1];
+      const speed = event.timeStamp - t1 < 80 && t1 > t0 ? (a1 - a0) / (t1 - t0) * 1000 : 0;
+      // Where the throw would come to rest slowing as a scroll does (a little quicker than a page, a row
+      // being short), and the card nearest that.
+      const ahead = strip.scrollLeft + speed / 1000 * 0.995 / 0.005;
+      const width = card(), most = strip.scrollWidth - strip.clientWidth;
+      const target = Math.max(0, Math.min(most, Math.round(ahead / width) * width));
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { strip.scrollLeft = target; stop(); return; }
+      // A spring with no bounce, started at the speed the hand had: x(t) = target + (a + b t) e^(-wt).
+      const w = 2 * Math.PI / 0.45, a = strip.scrollLeft - target, b = speed + w * a, began = performance.now();
+      const run = now => {
+        const t = (now - began) / 1000, gone = Math.exp(-w * t);
+        const x = target + (a + b * t) * gone;
+        strip.scrollLeft = x;
+        if (Math.abs(x - target) < 0.5 && t > 0.1) { strip.scrollLeft = target; stop(); return; }
+        glide = requestAnimationFrame(run);
+      };
+      glide = requestAnimationFrame(run);
+    };
+    strip.addEventListener('pointerup', letGo);
+    strip.addEventListener('pointercancel', letGo);
+    // A wheel or a trackpad taking over mid-run has the row to itself.
+    strip.addEventListener('wheel', () => { if (glide) stop(); }, {passive: true});
+    strip.addEventListener('click', event => { if (swallow) { event.preventDefault(); event.stopImmediatePropagation(); } }, true);
+    strip.addEventListener('dragstart', event => event.preventDefault());
   }
 
   Lightbox.wire('.strip a, .strip [data-live]');
